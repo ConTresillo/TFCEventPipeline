@@ -1,3 +1,4 @@
+import { withVitRegistration } from "./registration.js";
 import { completeHandoff, type ManualPlatform } from "./handoff.js";
 import { configuredRegistry } from "./adapters.js";
 import { auth } from "@modelcontextprotocol/sdk/client/auth.js";
@@ -56,6 +57,7 @@ export async function handle(req:Request, deps?:{store:Store; open:()=>Promise<C
       let raw:string; try{raw=await body(req)}catch{return json({error:"Payload too large"},413)}
       if(!verify(provider==="luma"?raw:provider+"."+raw,req.headers.get("x-cms-timestamp")??"",req.headers.get("x-cms-signature")??"",process.env.CMS_WEBHOOK_SECRET??"")) return json({error:"Unauthorized"},401);
       let event; try{event=parseEvent(JSON.parse(raw))}catch{return json({error:"Invalid event"},400)}
+      try{event=withVitRegistration(event,!deps)}catch{return json({error:"VIT registration URL missing or invalid"},400)}
       const adapter=configuredRegistry().get(provider);
       if(!adapter) return json({error:"Provider unavailable"},404);
       const mappingKey=provider.toUpperCase().replace(/-/g,"_")+"_MAPPING";
@@ -70,6 +72,7 @@ export async function handle(req:Request, deps?:{store:Store; open:()=>Promise<C
     return json({error:"Integration unavailable; check configuration and reconcile pending records"},503);
   }
 }
+
 
 
 

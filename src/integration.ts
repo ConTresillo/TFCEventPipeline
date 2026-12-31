@@ -5,7 +5,7 @@ import { equal } from "./oauth.js";
 import type { Store } from "./store.js";
 import { connect,listTools } from "./mcp.js";
 
-export type Event = {id:string; title:string; start:string; end?:string; timezone?:string; description?:string; location?:string};
+export type Event = {id:string; title:string; start:string; end?:string; timezone?:string; description?:string; location?:string; registrationUrl?:string};
 export type Mapping = {tool:string; arguments:Record<string,unknown>; visibilityPointer:string; unlistedValue:unknown; idPointer:string; urlPointer:string};
 export function verify(raw:string, timestamp:string, signature:string, secret:string, now=Date.now()){
   if(!secret || !/^\d{10}$/.test(timestamp) || Math.abs(now-Number(timestamp)*1000)>300000) return false;
@@ -15,7 +15,7 @@ export function parseEvent(v:unknown):Event {
   if(!v || typeof v!=="object") throw Error("Invalid event");
   const e=v as Record<string,unknown>;
   for(const k of ["id","title","start"]) if(typeof e[k]!=="string" || !(e[k] as string).trim() || (e[k] as string).length>500) throw Error("Invalid event");
-  for(const k of ["end","timezone","description","location"]) if(e[k]!==undefined && typeof e[k]!=="string") throw Error("Invalid event");
+  for(const k of ["end","timezone","description","location","registrationUrl"]) if(e[k]!==undefined && typeof e[k]!=="string") throw Error("Invalid event");
   for(const k of ["start","end"]) if(e[k]!==undefined && (!/^\d{4}-\d\d-\d\dT.*(?:Z|[+-]\d\d:\d\d)$/.test(e[k] as string)||!Number.isFinite(Date.parse(e[k] as string)))) throw Error("Invalid date");
   if(e.end && Date.parse(e.end as string)<=Date.parse(e.start as string)) throw Error("Invalid end");
   return e as Event;
@@ -27,7 +27,7 @@ function pointer(v:any,p:string):any {
 export function mapArgs(template:unknown,e:Event):any {
   if(typeof template==="string" && template.startsWith("$event.")){
     const k=template.slice(7);
-    if(!["id","title","start","end","timezone","description","location"].includes(k)) throw Error("Unknown event field");
+    if(!["id","title","start","end","timezone","description","location","registrationUrl"].includes(k)) throw Error("Unknown event field");
     return e[k as keyof Event];
   }
   if(Array.isArray(template)) return template.map(x=>mapArgs(x,e));
@@ -48,6 +48,7 @@ export async function publish(store:Store,e:Event,m:Mapping,open:()=>Promise<Cli
     const tools=await listTools(client), tool=tools.find(t=>t.name===m.tool);
     if(!tool) throw Error("Configured tool not found");
     const args=mapArgs(m.arguments,e);
+    if(e.registrationUrl && !JSON.stringify(args).includes(e.registrationUrl)) throw Error("Luma mapping must include VIT registration link");
     if(m.unlistedValue===undefined || pointer(args,m.visibilityPointer)!==m.unlistedValue) throw Error("Unlisted visibility required");
     const validate=new Validator(tool.inputSchema as Schema,"2020-12");
     if(!validate.validate(args).valid) throw Error("Arguments do not match discovered schema");
@@ -67,5 +68,6 @@ export async function publish(store:Store,e:Event,m:Mapping,open:()=>Promise<Cli
     return saved;
   } finally {await client?.close().catch(()=>{}); await store.release("mcp:lock",lock)}
 }
+
 
 

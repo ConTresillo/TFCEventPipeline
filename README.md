@@ -167,3 +167,11 @@ Use the actual URL and ID. The completion endpoint validates the platform domain
 ## Verification
 
 Unit tests use mocked upstreams for Luma and Meetup and check manual handoff completion. No live events have been created. Luma still requires an authorized account, discovered tool schema and mapping. Live Meetup publishing requires the Pro credentials above. RSVP synchronization and automatic Devfolio/Devpost publishing remain unimplemented.
+
+# VIT registration links
+
+Set `VIT_REGISTRATION_URL` to the actual HTTPS registration page on your official VIT domain. This is the default for all events. An event may supply a `registrationUrl` on the same origin to use its own page. The webhook rejects missing configuration and off-origin URLs. The description is prefixed with a registration link. Configure Luma's discovered mapping to include `$event.description` or `$event.registrationUrl`. HTTP adapters must map one of those fields too. Meetup uses the enriched description. Devfolio and Devpost handoffs include the enriched event for the organizer to copy.
+
+Native platform buttons may still open platform registration. No supported native redirect override has been verified for these four platforms. Put the VIT link at the top of the description and label it as the official registration page. For Devfolio and Devpost, project submission may require native registration. For Luma, its [discovery rules](https://help.luma.com/p/featuring-your-event-on-luma) exclude events that require off-platform registration. Use external calendar listings where available, or accept that a Luma event directing guests off-site may be ineligible for discovery.
+
+Treat the VIT database as the source of truth. A link click is not a registration. Existing published events need a separate manual edit or future update adapter to add the link. No platform native RSVP is automatically created.

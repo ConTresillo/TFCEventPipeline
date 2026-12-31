@@ -30,6 +30,7 @@ export async function publishHttp(store:Store,event:Event,c:HttpProviderConfig,r
   try{
     const again=await store.get(key);if(again) return JSON.parse(again);
     const payload=mapArgs(c.body,event);
+    if(event.registrationUrl && !JSON.stringify(payload).includes(event.registrationUrl)) throw Error("HTTP mapping must include VIT registration link");
     const headers=new Headers({"content-type":"application/json"});
     if(token) headers.set("authorization","Bearer "+token);
     if(c.idempotencyHeader) headers.set(c.idempotencyHeader,encodeURIComponent(event.id));
@@ -42,3 +43,4 @@ export async function publishHttp(store:Store,event:Event,c:HttpProviderConfig,r
     await store.put(key,JSON.stringify(result));return result;
   }finally{await store.release(lockKey,lock)}
 }
+
