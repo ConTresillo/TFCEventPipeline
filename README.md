@@ -1,4 +1,6 @@
-# CMS → Luma MCP
+# TFCEventPipeline
+
+[Deployment, account setup and cost guide](DEPLOYMENT.md)
 
 A TypeScript webhook bridge using the official MCP TypeScript SDK. The Worker receives signed CMS events, discovers tools through MCP, validates configured arguments against the live schema and calls the selected tool. No LLM or browser automation is involved.
 
@@ -197,3 +199,5 @@ npm run inspect -- devfolio
 These commands list tool schemas and never publish. Devfolio OAuth credentials are encrypted separately from Luma credentials. The client metadata document includes both callback URLs. Consent and live authenticated Devfolio discovery remain untested until an account authorizes access.
 
 The publishing routes for Devfolio and Devpost remain explicit manual handoffs. Do not enable project submission tools as a substitute for organizer event creation. If a future authenticated schema exposes an organizer creation operation, implement and test its exact schema and permissions before replacing the handoff.
+
+
