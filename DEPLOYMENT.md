@@ -78,3 +78,17 @@ Add `meetup` to ENABLED_PROVIDERS only after confirming group permissions and ve
 7. Configure the CMS to POST signed events to `PUBLIC_URL/webhooks/cms/<provider>`. See README for the exact HMAC format. Use the same stable CMS event ID on retries. Verify with a unique test event and inspect the published URL and visibility. Restart or redeploy and test a second unique event to verify persisted credentials. Review pending records before retrying uncertain publications.
 
 8. Monitor Worker logs, Redis usage and provider errors. Do not log tokens or guest data. Production hardening still includes a durable queue, rate limiting, alerting, update/cancellation support and live end-to-end tests.
+
+## Meetup free publishing and MCP
+
+Meetup offers [Starter](https://help.meetup.com/hc/en-us/articles/30611329944461-Meetup-Starter-The-Complete-Guide-for-First-Time-Organizers) to eligible first-time organizers in supported regions. It includes one group, two in-person events published per calendar month and up to 10 attendees per event. The limit counts the month of publication, regardless of event date. Online and recurring events require a paid plan. Accounts with previous paid organizer subscriptions may be ineligible. See [free organizer eligibility](https://help.meetup.com/hc/en-us/articles/40507261509645-Can-I-organize-a-Meetup-group-for-free).
+
+The free Starter option supports manual event publishing. [New API OAuth consumers require an active Meetup Pro subscription](https://help.meetup.com/hc/en-us/articles/41453576628749-How-can-I-get-access-to-Meetup-s-API). [JWT credentials also depend on Pro](https://help.meetup.com/hc/en-us/articles/41467209211917-What-happens-to-my-API-access-when-my-Meetup-Pro-subscription-expires). A subscription does not guarantee API approval.
+
+Live MCP checks on 31 December 2026 found the following.
+
+- `https://mcp.meetup.com/mcp` returned an OAuth challenge. Its protected-resource metadata advertises identity scopes. Authenticated organizer tools remain unverified.
+- `https://chatgpt-app.meetup.com/mcp` returned one tool from tools/list, `recommended_events_in_person_in_map`, for discovery.
+- Neither check established an event-creation tool available to a free organizer.
+
+The [Meetup ChatGPT app](https://chatgpt.com/plugins/plugin_asdk_app_6943e63ae0b4819185d8d108167e98cd) describes discovery. Keep the [GraphQL publishing adapter](https://www.meetup.com/graphql/guide/) for approved Pro access. If the institution needs a zero-cost pilot, use eligible Starter accounts for limited manual promotion and leave the automated Meetup adapter disabled. Do not assume an MCP login removes the Pro API requirements. Recheck current plan limits and authenticated schemas before rollout.
