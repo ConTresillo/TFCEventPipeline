@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env*
+!.env.example
+*.log
+
+.mock-store*
+.mock-store.tmp
+.worker-build/
+.wrangler/
+.dev.vars*
