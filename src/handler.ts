@@ -1,6 +1,7 @@
 import { withVitRegistration } from "./registration.js";
 import { completeHandoff, type ManualPlatform } from "./handoff.js";
 import { configuredRegistry } from "./adapters.js";
+import { DEVFOLIO } from "./capabilities.js";
 import { auth } from "@modelcontextprotocol/sdk/client/auth.js";
 import { Provider,LUMA,equal } from "./oauth.js";
 import { RedisStore, type Store } from "./store.js";
@@ -25,6 +26,28 @@ export async function handle(req:Request, deps?:{store:Store; open:()=>Promise<C
       try{input=JSON.parse(await body(req));}catch{return json({error:"Invalid input"},400)}
       if(!["devfolio","devpost"].includes(input.platform) || ![input.cmsId,input.providerId,input.url].every(v=>typeof v==="string" && v.length>0 && v.length<=2000)) return json({error:"Invalid input"},400);
       return json(await completeHandoff(new RedisStore(),input.platform as ManualPlatform,input.cmsId,input.providerId,input.url));
+    }
+    if(req.method==="GET" && url.pathname==="/oauth/devfolio/start"){
+      const password=process.env.ADMIN_PASSWORD;
+      if(!password || !equal(req.headers.get("authorization")??"","Basic "+Buffer.from("admin:"+password).toString("base64"))) return json({error:"Unauthorized"},401,{"WWW-Authenticate":'Basic realm="Devfolio setup"'});
+      const p=new Provider(new RedisStore(),undefined,"devfolio");
+      const result=await auth(p,{serverUrl:DEVFOLIO,scope:"profile.read hackathons.read offline_access"});
+      if(result==="AUTHORIZED") return json({status:"Already authorized"});
+      if(!p.authorizationUrl) throw Error("No authorization URL");
+      return new Response(null,{status:302,headers:{Location:p.authorizationUrl.href,"Cache-Control":"no-store","Set-Cookie":`devfolio_flow=${p.flow}; HttpOnly; Secure; SameSite=Lax; Path=/oauth/devfolio/callback; Max-Age=600`}});
+    }
+    if(req.method==="GET" && url.pathname==="/oauth/devfolio/callback"){
+      const state=url.searchParams.get("state"), code=url.searchParams.get("code"), issuer=url.searchParams.get("iss");
+      const cookie=req.headers.get("cookie")?.split(";").map(x=>x.trim()).find(x=>x.startsWith("devfolio_flow="))?.slice(14);
+      if(!state || !cookie || !equal(state,cookie) || !code || (issuer && issuer!=="https://platform.devfolio.co")) return json({error:"Invalid OAuth callback"},400);
+      const store=new RedisStore();
+      if(!await store.claim("devfolio:oauth:used:"+state,"1",600)) return json({error:"Already used"},400);
+      const p=new Provider(store,state,"devfolio");
+      try{
+        await p.codeVerifier();
+        if(await auth(p,{serverUrl:DEVFOLIO,authorizationCode:code})!=="AUTHORIZED") throw Error("Authorization failed");
+      }finally{await store.remove("devfolio:oauth:flow:"+state)}
+      return json({status:"Authorized"},200,{"Set-Cookie":"devfolio_flow=; HttpOnly; Secure; SameSite=Lax; Path=/oauth/devfolio/callback; Max-Age=0"});
     }
     if(req.method==="GET" && url.pathname==="/oauth/start"){
       const password=process.env.ADMIN_PASSWORD;
@@ -72,6 +95,7 @@ export async function handle(req:Request, deps?:{store:Store; open:()=>Promise<C
     return json({error:"Integration unavailable; check configuration and reconcile pending records"},503);
   }
 }
+
 
 
 

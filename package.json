@@ -9,7 +9,8 @@
     "discover": "tsx src/discover.ts",
     "mock": "tsx src/mock.ts",
     "send": "tsx src/send.ts",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "inspect": "tsx src/inspect.ts"
   },
   "keywords": [],
   "author": "",

@@ -175,3 +175,25 @@ Set `VIT_REGISTRATION_URL` to the actual HTTPS registration page on your officia
 Native platform buttons may still open platform registration. No supported native redirect override has been verified for these four platforms. Put the VIT link at the top of the description and label it as the official registration page. For Devfolio and Devpost, project submission may require native registration. For Luma, its [discovery rules](https://help.luma.com/p/featuring-your-event-on-luma) exclude events that require off-platform registration. Use external calendar listings where available, or accept that a Luma event directing guests off-site may be ineligible for discovery.
 
 Treat the VIT database as the source of truth. A link click is not a registration. Existing published events need a separate manual edit or future update adapter to add the link. No platform native RSVP is automatically created.
+
+# MCP capability inspection
+
+The live Devpost endpoint at https://devpost.com/mcp supports unauthenticated tool discovery. The current tool list contains participant registration and project creation/submission tools, with no organizer hackathon creation tool. Creating a project would create the wrong resource. The official [Devpost plugin](https://chatgpt.com/plugins/plugin_asdk_app_6a330a7730c081919892632d5baaec58) identifies the endpoint.
+
+Devfolio's [MCP documentation](https://guide.devfolio.co/docs/guide/devfolio-mcp) describes participant project submissions. Its live endpoint requires authorization to list tools. Its advertised OAuth scopes include hackathons.read and application/project writes. Organizer creation has not been verified. The [organizer setup guide](https://guide.devfolio.co/docs/guide/set-up-your-first-hackathon-on-devfolio) describes verification in the dashboard.
+
+To inspect the current schemas:
+
+```powershell
+npm run inspect -- devpost
+```
+
+For Devfolio, deploy the Worker with PUBLIC_URL and the existing Redis/encryption/admin secrets, then open `PUBLIC_URL/oauth/devfolio/start` with the admin credentials and authorize read access. Configure the same PUBLIC_URL, Redis and encryption variables locally and run
+
+```powershell
+npm run inspect -- devfolio
+```
+
+These commands list tool schemas and never publish. Devfolio OAuth credentials are encrypted separately from Luma credentials. The client metadata document includes both callback URLs. Consent and live authenticated Devfolio discovery remain untested until an account authorizes access.
+
+The publishing routes for Devfolio and Devpost remain explicit manual handoffs. Do not enable project submission tools as a substitute for organizer event creation. If a future authenticated schema exposes an organizer creation operation, implement and test its exact schema and permissions before replacing the handoff.
